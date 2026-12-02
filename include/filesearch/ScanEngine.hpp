@@ -55,10 +55,10 @@ struct DirectoryRecord {
 };
 
 struct ScanOptions {
-    std::filesystem::path root_directory;
+    std::filesystem::path root_directory;   // 要扫描的根目录
     std::size_t thread_count = 0;  // 0 表示使用 std::thread::hardware_concurrency()
-    ScanStrategy strategy = ScanStrategy::WorkQueue;
-    std::chrono::milliseconds progress_interval{100};
+    ScanStrategy strategy = ScanStrategy::WorkQueue;    // 并发策略
+    std::chrono::milliseconds progress_interval{100};   //  进度上报间隔
     // 以下两项只对 WorkQueue 策略生效：
     // 目录的最后修改时间与快照一致时（说明没有增删改名条目），直接复用快照里的文件列表，不再遍历该目录
     const DirectorySnapshotProvider* previous_snapshot = nullptr;

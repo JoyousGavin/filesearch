@@ -40,7 +40,7 @@ enum class RunMode {
 // 解析并校验后的强类型参数
 struct CommandLineOptions {
     scan::ScanOptions scan;
-    filter::FilterCriteria criteria;
+    filter::FilterCriteria criteria;    // criteria -- 标准 准则
     std::vector<RunMode> modes{RunMode::Search};  // 按给出的顺序依次执行
     filter::SortKey sort_key = filter::SortKey::Size;
     std::size_t display_limit = 50;  // 每张表最多显示的行数（重复检测为组数），0 表示不限制

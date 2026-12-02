@@ -5,7 +5,6 @@ cmake-build-*/
 .vs/
 .vscode/
 .idea/
-*.md
 # 运行时生成的缓存索引
 *.csv
 .cc-history

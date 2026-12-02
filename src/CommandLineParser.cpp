@@ -132,6 +132,8 @@ std::optional<std::string> CommandLineParser::ConsumeToken(std::string_view toke
             break;
     }
 
+    // POSIX 约定: 遇到--之后，解析器把后面所有token当做位置参数
+    // 比如处理以 - 开头的文件名。想搜索一个文件名叫 -foo 的文件 直接写 -foo 会被当成选项。用 -- 分隔后，-foo 就被当作普通位置参数了--name -foo
     if (token == "--") {
         state_ = State::PositionalOnly;
         return std::nullopt;
