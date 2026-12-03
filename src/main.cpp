@@ -1,4 +1,4 @@
-// 阶段 1：单线程雏形
+﻿// 阶段 1：单线程雏形
 //   recursive_directory_iterator 扫目录 -> std::vector 存结果 -> std::sort 按大小排序 -> std::cout 打印
 #include "filesearch/FileInfo.hpp"
 #include "filesearch/Platform.hpp"
@@ -67,7 +67,7 @@ std::vector<filesearch::FileInfo> ScanSingleThreaded(const std::filesystem::path
 }  // namespace
 
 int main(int argument_count, char** argument_values) {
-    const filesearch::platform::ConsoleEncodingGuard console_encoding_guard;
+    const filesearch::platform::ConsoleEncodingGuard console_encoding_guard;    // 字符编码防卫
     const std::vector<std::string> arguments =
         filesearch::platform::CollectUtf8Arguments(argument_count, argument_values);
 
