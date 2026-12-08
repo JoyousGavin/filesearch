@@ -13,7 +13,9 @@ FileFilter::FileFilter(FilterCriteria criteria) : criteria_(std::move(criteria))
         lowered_substring_ = text::ToLowerAscii(*criteria_.name_substring);
     }
     if (criteria_.name_pattern) {
-        // optimize：构造时多花时间编译成更快的匹配器，适合“编译一次、匹配很多次”的场景
+      // optimize：构造时多花时间编译成更快的匹配器，适合“编译一次、匹配很多次”的场景
+      // 将 UTF8 编码的中文转为 UTF16 编码的中文 因为 UTF8 编码的中文使用三个字节表示一个汉字
+      // std::wregex 在 Windows 上处理 UTF16 单元
         compiled_pattern_.emplace(text::Utf8ToWide(*criteria_.name_pattern),
                                   std::regex_constants::ECMAScript | std::regex_constants::icase |
                                       std::regex_constants::optimize);

@@ -37,6 +37,7 @@ void PrintScanProgress(const filesearch::scan::ScanProgress& progress) {
     }
 }
 
+// 扫描根目录下的所有文件 得到所有文件信息之后再进行过滤
 int RunSearch(const filesearch::cli::CommandLineOptions& options) {
     std::error_code status_error;
     if (!std::filesystem::is_directory(options.scan.root_directory, status_error)) {
@@ -44,7 +45,7 @@ int RunSearch(const filesearch::cli::CommandLineOptions& options) {
         return kExitUsageError;
     }
 
-    // 先编译正则再扫描：模式写错时立即报错，不必白白等扫描结束
+    // See Ctor: 先编译正则再扫描：模式写错时立即报错，不必白白等扫描结束 
     std::optional<filesearch::filter::FileFilter> file_filter;
     try {
         file_filter.emplace(options.criteria);

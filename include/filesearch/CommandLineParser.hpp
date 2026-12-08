@@ -18,6 +18,7 @@
 namespace filesearch::cli {
 
 // 选项表中的一行：既用于解析，也用于生成帮助文本
+// eg: -d, --directory <path>  要扫描的根目录（默认当前目录，也可作为位置参数）
 struct OptionSpec {
     std::string_view long_name;    // 规范名，同时是参数表 unordered_map 的键，如 "directory"
     char short_name = '\0';        // 短选项字母，'\0' 表示没有
@@ -28,10 +29,11 @@ struct OptionSpec {
 };
 
 // 解析并校验后的强类型参数
+// 命令行参数分为扫描时的扫描参数和扫描后的过滤和打印参数
 struct CommandLineOptions {
-    scan::ScanOptions scan;
-    filter::FilterCriteria criteria;
-    filter::SortKey sort_key = filter::SortKey::Size;
+    scan::ScanOptions scan; // 运行时扫描参数
+    filter::FilterCriteria criteria;    // 扫描后过滤条件
+    filter::SortKey sort_key = filter::SortKey::Size;   // 排序规则 默认按文件大小降序排列
     std::size_t display_limit = 50;  // 0 表示不限制
 };
 
