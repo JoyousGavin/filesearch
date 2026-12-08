@@ -244,6 +244,8 @@ void ScanEngine::RunAsyncPerSubdirectory() {
     const std::size_t task_count = std::min(options_.thread_count, top_level_subdirectories.size());
     std::vector<std::future<std::vector<FileInfo>>> futures;
     futures.reserve(task_count);
+    // std::async 是任务启动器，用来异步发起一个可调用对象；
+    // std::future<T> 是配套的结果句柄，用来后续取回返回值、捕获异常、等待任务完成
     for (std::size_t task_index = 0; task_index < task_count; ++task_index) {
         futures.push_back(std::async(std::launch::async, &ScanEngine::AsyncTaskLoop, this,
                                      std::cref(top_level_subdirectories),
@@ -266,6 +268,7 @@ std::vector<FileInfo> ScanEngine::AsyncTaskLoop(const std::vector<std::filesyste
     return task_files;
 }
 
+// 递归遍历该目录下的所有子目录 依靠 recursive_directory_iterator
 void ScanEngine::ScanSubtreeRecursively(const std::filesystem::path& subtree_root, std::vector<FileInfo>& task_files) {
     std::error_code iteration_error;
     std::filesystem::recursive_directory_iterator iterator(
