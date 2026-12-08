@@ -37,6 +37,7 @@ void PrintScanProgress(const filesearch::scan::ScanProgress& progress) {
 
 }  // namespace
 
+// 参数： 1. -threadCount 2. -searchStrategy
 int main(int argument_count, char** argument_values) {
     const filesearch::platform::ConsoleEncodingGuard console_encoding_guard;
     const std::vector<std::string> arguments =

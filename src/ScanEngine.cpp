@@ -48,7 +48,7 @@ ScanResult ScanEngine::Run() {
         }
         switch (options_.strategy) {
             case ScanStrategy::WorkQueue:
-                RunWorkQueue();
+                RunWorkQueue(); // wait for threads to finish
                 break;
             case ScanStrategy::AsyncPerSubdirectory:
                 RunAsyncPerSubdirectory();
@@ -76,6 +76,7 @@ ScanResult ScanEngine::Run() {
     return result;
 }
 
+// 生成该文件信息
 std::optional<FileInfo> ScanEngine::MakeFileInfo(const std::filesystem::directory_entry& entry,
                                                  std::error_code& entry_error) {
     FileInfo file;
@@ -120,12 +121,15 @@ void ScanEngine::RunWorkQueue() {
         }
         throw;
     }
-
+    // 主线程等待所有线程完成
     for (std::thread& worker : workers) {
         worker.join();
     }
 }
 
+// 创建 N 个子线程 每个子线程都等待 std::condition_variable 得到有目录可以扫描
+// 第一次只有一个线程工作 扫描根目录下的所有子目录
+// 之后 worker 并发地扫描队列里的目录
 void ScanEngine::WorkerLoop() {
     std::vector<FileInfo> local_files;
     std::vector<std::filesystem::path> discovered_subdirectories;
@@ -146,14 +150,16 @@ void ScanEngine::WorkerLoop() {
                 ++active_workers_;
             }
 
-            ScanOneDirectory(directory, local_files, discovered_subdirectories);
+            ScanOneDirectory(directory, local_files, discovered_subdirectories);    // none-const ref
 
             bool scan_finished = false;
             {
                 const std::lock_guard<std::mutex> lock(queue_mutex_);
                 --active_workers_;
+                
+                // 把源容器里的元素移动而不是拷贝到目标输出迭代器位置
                 std::move(discovered_subdirectories.begin(), discovered_subdirectories.end(),
-                          std::back_inserter(pending_directories_));
+                          std::back_inserter(pending_directories_));    // std::back_inserter 返回一个 back_insert_iterator 适配算法要求的 可赋值输出迭代器
                 scan_finished = active_workers_ == 0 && pending_directories_.empty();
             }
             if (scan_finished || discovered_subdirectories.size() > 1) {
@@ -179,6 +185,7 @@ void ScanEngine::WorkerLoop() {
     }
 }
 
+// 遍历当前目录中的所有条目 记录目录和文件信息 并将子目录加入队列 所有 worker 动态抢任务
 void ScanEngine::ScanOneDirectory(const std::filesystem::path& directory, std::vector<FileInfo>& local_files,
                                   std::vector<std::filesystem::path>& discovered_subdirectories) {
     std::error_code iteration_error;
@@ -188,7 +195,7 @@ void ScanEngine::ScanOneDirectory(const std::filesystem::path& directory, std::v
         RecordError(directory, iteration_error, "无法打开目录");
         return;
     }
-    scanned_directories_.fetch_add(1, std::memory_order_relaxed);
+    scanned_directories_.fetch_add(1, std::memory_order_relaxed);  // 原子的取出当前值作为返回值并将当前值加 1
 
     const std::filesystem::directory_iterator end_iterator{};
     for (; iterator != end_iterator; iterator.increment(iteration_error)) {
@@ -310,6 +317,8 @@ void ScanEngine::AppendFiles(std::vector<FileInfo>& local_files) {
     }
     {
         const std::lock_guard<std::mutex> lock(results_mutex_);
+        //  把 local_files 里的全部元素移动并入 files_，不拷贝
+        // container::insert(pos, first, last) 在迭代器 pos 指向的位置，批量插入范围 [first, last) 的元素
         files_.insert(files_.end(), std::make_move_iterator(local_files.begin()),
                       std::make_move_iterator(local_files.end()));
     }
@@ -345,12 +354,14 @@ ScanProgress ScanEngine::SnapshotProgress() const {
     return progress;
 }
 
+// 周期性回调，在扫描过程中周期性读取进度，调用回调更新显示
 void ScanEngine::ProgressLoop(std::stop_token stop_token) {
     std::mutex wait_mutex;
     std::condition_variable_any wait_condition;
     std::unique_lock<std::mutex> wait_lock(wait_mutex);
     try {
         // C++20：wait_for 带 stop_token 的重载在超时或 request_stop() 时返回，停止请求能立即打断等待
+        // wait_for 等待中收到停止请求立即返回 false，到达超时时间并且谓词返回 false，立即返回 false
         while (!wait_condition.wait_for(wait_lock, stop_token, options_.progress_interval, [] { return false; })) {  //call 恒为 false 的谓词，只靠超时/停止请求返回
             if (stop_token.stop_requested()) {
                 break;
