@@ -72,6 +72,7 @@ int Application::Run(const cli::CommandLineOptions& options) {
         renderer_.RenderFilterSummary(matched_files.size(), matched_bytes, scanned_count);
     }
 
+    // 多次检测 mode 并按照用户提供的顺序 分别针对每种模式渲染出对应的结果
     for (const cli::RunMode mode : options.modes) {
         switch (mode) {
             case cli::RunMode::Search:
@@ -91,9 +92,13 @@ int Application::Run(const cli::CommandLineOptions& options) {
     return kExitSuccess;
 }
 
+#pragma region RunMode
+
 void Application::RunSearchMode(std::vector<FileInfo>& matched_files, std::uintmax_t matched_bytes,
                                 const cli::CommandLineOptions& options) {
     filter::FileFilter::Sort(matched_files, options.sort_key);
+    // * 从已经排序的 matched_files 中取出需要展示的前 N 个文件，形成一个只读视图 shown_files 供渲染使用
+    // std::span::first 取当前 span 开头若干元素，返回一个新的子 span 视图，不拷贝数据
     const std::span<const FileInfo> shown_files =
         std::span<const FileInfo>(matched_files).first(ApplyLimit(matched_files.size(), options.display_limit));
     renderer_.RenderFileTable(std::format("搜索结果（{}）", DescribeSortKey(options.sort_key)), shown_files,
@@ -125,4 +130,5 @@ void Application::RunDuplicateMode(std::span<const FileInfo> matched_files, cons
     renderer_.RenderDuplicateReport(report, options.display_limit);
 }
 
+#pragma endregion
 }  // namespace filesearch::app

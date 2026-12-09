@@ -9,6 +9,11 @@
 #include <variant>
 #include <vector>
 
+// 增加了 Mode 选项 以表明扫描完成并过滤完成后，程序要输出什么结果 RunMode 枚举值
+// -- search 正常搜索
+// -- dup 输出重复文件列表
+// -- top 找出最大的 K 个文件
+// -- Statistics 文件扩展名空间占用统计
 int main(int argument_count, char** argument_values) {
     const filesearch::platform::ConsoleEncodingGuard console_encoding_guard;
     const std::vector<std::string> arguments =
