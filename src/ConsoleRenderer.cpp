@@ -268,7 +268,7 @@ void ConsoleRenderer::RenderExtensionStatistics(std::span<const analysis::Extens
     RenderRule(kRuleWidth);
 
     const auto render_row = [&](std::string_view label, std::size_t file_count, std::uintmax_t bytes) {
-        const double share = total_bytes == 0 ? 0.0 : static_cast<double>(bytes) / static_cast<double>(total_bytes);
+        const double share = total_bytes == 0 ? 0.0 : static_cast<double>(bytes) / static_cast<double>(total_bytes);    // 占比计算
         const auto bar_length = static_cast<std::size_t>(std::lround(share * static_cast<double>(kBarWidth)));
         output_ << PadToWidth(label, kExtensionWidth, Alignment::Left) << "  " << std::right
                 << std::setw(static_cast<int>(kCountWidth)) << FormatCount(file_count) << "  "
